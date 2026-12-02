@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${emiResponse.productName} + ' - EMI Options'">Product EMI Options</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; margin: 2rem; color: #1f2937; background: #f9fafb; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        .product-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 1rem; }
+        .product-title { margin: 0; font-size: 1.5rem; }
+        .product-meta { color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; }
+        .price { font-size: 1.5rem; font-weight: 700; color: #111827; }
+        .provider-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+        .provider-name { margin: 0; font-size: 1.15rem; }
+        .badge { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 9999px; }
+        .badge-code { background: #f3f4f6; color: #374151; }
+        .badge-nocost { background: #dcfce7; color: #166534; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.925rem; }
+        th, td { padding: 0.75rem; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f9fafb; font-weight: 600; color: #4b5563; }
+        .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .empty-state { text-align: center; color: #6b7280; padding: 2rem; }
+    </style>
+</head>
+<body>
+<div class="container" th:if="${emiResponse != null}">
+
+    <!-- Product Summary Card -->
+    <div class="card">
+        <div class="product-header">
+            <div>
+                <h1 class="product-title" th:text="${emiResponse.productName}">Wireless Headphones</h1>
+                <div class="product-meta">
+                    Product ID: <span th:text="${emiResponse.productId}">00000000-0000-0000-0000-000000000000</span>
+                </div>
+            </div>
+            <div class="price">
+                <span th:text="${emiResponse.currency}">INR</span>
+                <span th:text="${#numbers.formatDecimal(emiResponse.productPrice, 1, 'COMMA', 2, 'POINT')}">14,999.00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empty Providers Fallback -->
+    <div class="card empty-state" th:if="${#lists.isEmpty(emiResponse.providers)}">
+        No EMI plans are currently available for this product.
+    </div>
+
+    <!-- Provider Loop -->
+    <div class="card" th:each="provider : ${emiResponse.providers}">
+        <div class="provider-header">
+            <h2 class="provider-name" th:text="${provider.providerName}">HDFC Bank</h2>
+            <span class="badge badge-code" th:text="${provider.code}">HDFC</span>
+            <span class="badge badge-nocost" th:if="${provider.noCostEmiSupported}">
+                No-Cost EMI Available
+            </span>
+        </div>
+
+        <p class="empty-state" th:if="${#lists.isEmpty(provider.offers)}">
+            No tenure plans listed for this provider.
+        </p>
+
+        <!-- EMI Terms Table -->
+        <table th:if="${!#lists.isEmpty(provider.offers)}">
+            <thead>
+            <tr>
+                <th>Tenure</th>
+                <th class="num">Interest Rate (p.a.)</th>
+                <th class="num">Monthly EMI</th>
+                <th class="num">Total Interest</th>
+                <th class="num">Processing Fee</th>
+                <th class="num">Total Payable</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="offer : ${provider.offers}">
+                <td th:text="${offer.tenureMonths} + ' Months'">6 Months</td>
+                <td class="num" th:text="${#numbers.formatDecimal(offer.annualInterestRate, 1, 2)} + '%'">15.00%</td>
+                <td class="num">
+                    <strong th:text="${emiResponse.currency} + ' ' + ${#numbers.formatDecimal(offer.monthlyEmi, 1, 'COMMA', 2, 'POINT')}">
+                        INR 2,610.50
+                    </strong>
+                </td>
+                <td class="num">
+                    <span th:if="${offer.totalInterest != null and offer.totalInterest.compareTo(T(java.math.BigDecimal).ZERO) == 0}"
+                          class="badge badge-nocost">Zero Interest</span>
+                    <span th:unless="${offer.totalInterest != null and offer.totalInterest.compareTo(T(java.math.BigDecimal).ZERO) == 0}"
+                          th:text="${emiResponse.currency} + ' ' + ${#numbers.formatDecimal(offer.totalInterest, 1, 'COMMA', 2, 'POINT')}">
+                        INR 664.00
+                    </span>
+                </td>
+                <td class="num" th:text="${emiResponse.currency} + ' ' + ${#numbers.formatDecimal(offer.processingFee, 1, 'COMMA', 2, 'POINT')}">
+                    INR 199.00
+                </td>
+                <td class="num">
+                    <strong th:text="${emiResponse.currency} + ' ' + ${#numbers.formatDecimal(offer.totalPayable, 1, 'COMMA', 2, 'POINT')}">
+                        INR 15,862.00
+                    </strong>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+</body>
+</html>

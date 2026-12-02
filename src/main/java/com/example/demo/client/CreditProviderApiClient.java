@@ -38,7 +38,7 @@ public class CreditProviderApiClient {
                     .uri(uriBuilder -> uriBuilder.path(path)
                             .queryParam("amount", amount)
                             .build())
-                    .headers(headers -> headers.setBearerAuth(token))
+                    // .headers(headers -> headers.setBearerAuth(token))
                     .retrieve()
                     .body(new ParameterizedTypeReference<>() {});
 
@@ -46,7 +46,7 @@ public class CreditProviderApiClient {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_GATEWAY, "Credit provider service returned an empty response");
             }
-            logger.debug("Received credit provider response: {}", providers);
+            // logger.debug("Received credit provider response: {}", providers);
             return providers;
         } catch (RestClientException exception) {
             throw new ResponseStatusException(

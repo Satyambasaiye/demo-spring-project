@@ -174,6 +174,8 @@
   </main>
 
   <script>
+    const APP_ORIGIN = "http://localhost:8081";
+
     const status = document.querySelector("#status");
     const productContainer = document.querySelector("#product");
     const providersContainer = document.createElement("div");
@@ -293,7 +295,8 @@
       status.className = "";
     }
 
-    async function loadEmiOptions(productId) {
+    async function loadEmiOptions(productId, token) {
+    console.log("Loading EMI options for productId:", productId, "with token:", token);
       status.textContent = "Loading EMI options…";
       status.className = "";
       productContainer.replaceChildren();
@@ -301,7 +304,13 @@
       try {
         const response = await fetch(
           `/api/v1/products/${encodeURIComponent(productId)}/emi-options`,
-          { headers: { Accept: "application/json" } }
+          {
+            method: "POST",
+            headers: {
+              Accept: "application/json",
+              Authorization: `Bearer ${token}`
+            }
+          }
         );
 
         if (!response.ok) {
@@ -324,12 +333,38 @@
     }
 
     const productId = new URLSearchParams(window.location.search).get("productId")?.trim();
-    console.log("Product ID:", productId);
-    console.log("Current URL:", window.location.href);
-    if (productId) {
-      loadEmiOptions(productId);
-    } else {
+    window.addEventListener("message", (event) => {
+      if (event.origin !== APP_ORIGIN || event.source !== window.opener) return;
+
+      if (event.data?.type === "auth-error") {
+        status.textContent = typeof event.data.message === "string"
+          ? event.data.message
+          : "Authentication failed. Please try again.";
+        status.className = "error";
+        return;
+      }
+
+      if (event.data?.type !== "auth-token" || typeof event.data.token !== "string"
+          || !event.data.token.trim()) {
+        return;
+      }
+      if (!productId) {
+        status.textContent = "No product ID was provided in the page URL.";
+        status.className = "error";
+        return;
+      }
+
+      loadEmiOptions(productId, event.data.token);
+    });
+
+    if (!productId) {
       status.textContent = "No product ID was provided in the page URL.";
+      status.className = "error";
+    } else if (window.opener) {
+      status.textContent = "Waiting for sign-in...";
+      window.opener.postMessage({ type: "request-auth-token" }, APP_ORIGIN);
+    } else {
+      status.textContent = "Open this page from the products page to sign in.";
       status.className = "error";
     }
   </script>

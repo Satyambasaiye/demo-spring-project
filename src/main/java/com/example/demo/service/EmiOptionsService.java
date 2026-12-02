@@ -39,14 +39,15 @@ public class EmiOptionsService {
         this.authApiClient = authApiClient;
     }
 
-    public EmiOptionsResponse getEmiOptions(UUID productId) {
-        String token = authApiClient.getBearerToken();
+    public EmiOptionsResponse getEmiOptions(UUID productId ,String token) {
+        System.out.println("Fetching EMI options for productId: " + productId + " with token: " + token);
         ProductResponse product = productApiClient.getProduct(productId, token);
         validateProduct(productId, product);
 
         List<CreditProviderResponse> providers =
                 creditProviderApiClient.getProviders(product.price(), token);
         List<ProviderOptions> providerOptions = new ArrayList<>();
+        System.out.println("Received " + providers.size() + " credit providers for productId: " + productId);
 
         for (CreditProviderResponse provider : providers) {
             if (!isEligible(provider, product.price())) {
@@ -54,6 +55,7 @@ public class EmiOptionsService {
             }
             providerOptions.add(toProviderOptions(provider, product.price()));
         }
+        System.out.println("Returning EMI options for productId: " + productId + " with " + providerOptions.size() + " eligible providers");
 
         return new EmiOptionsResponse(
                 product.productId(),
